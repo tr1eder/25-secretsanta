@@ -161,7 +161,7 @@
 		style="display:flex; flex-direction:row; align-items:center; justify-content:center; gap:0.5rem; text-align:center; margin:1.5rem 0; width:100%;"
 		class="my-6 text-4xl font-bold sm:text-5xl md:text-6xl lg:text-7xl"
 	>
-		<h1 style="margin:0">Secret Santa 2025</h1>
+		<h1 style="margin:0">Secret Santa 2026</h1>
 		<button onclick={toggleAdmin} class="text-xl sm:text-2xl md:text-3xl lg:text-4xl">🎅🎄</button>
 	</span>
 	<div class="two-col">
