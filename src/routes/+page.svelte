@@ -10,7 +10,6 @@
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import { makeStarDataUri } from '$lib/stars';
 	import Bokeh from '$lib/components/scene/Bokeh.svelte';
-	import Garland from '$lib/components/scene/Garland.svelte';
 	import LookSwitcher from '$lib/components/scene/LookSwitcher.svelte';
 	import NightSky from '$lib/components/scene/NightSky.svelte';
 	import SnowGlobe from '$lib/components/scene/SnowGlobe.svelte';
@@ -196,8 +195,6 @@
 		<NightSky />
 	{:else if look === 'globe'}
 		<Bokeh />
-	{:else}
-		<Garland />
 	{/if}
 
 	<header class="title-row my-6 text-4xl font-bold sm:text-5xl md:text-6xl lg:text-7xl">
@@ -227,11 +224,10 @@
 		<div class="left">
 			{#if look === 'globe'}
 				<SnowGlobe />
+			{:else if look === 'night'}
+				<TwinkleTree src="/tree-cutout.webp" glow />
 			{:else}
-				<TwinkleTree
-					src={look === 'night' ? '/tree-cutout.webp' : '/tree.jpg'}
-					glow={look === 'night'}
-				/>
+				<img class="plain-tree" src="/tree.jpg" alt="Tree" />
 			{/if}
 		</div>
 		<div class="right">
@@ -473,8 +469,7 @@
 		margin: 0;
 		line-height: 1.1;
 	}
-	.look-night .title,
-	.look-cozy .title {
+	.look-night .title {
 		font-family: 'Fraunces Variable', Georgia, serif;
 		font-variation-settings: 'SOFT' 100;
 		letter-spacing: -0.015em;
@@ -519,13 +514,6 @@
 		vertical-align: 0.3em;
 		color: #f0c66c;
 	}
-	.look-cozy .title {
-		font-weight: 800;
-		color: #8f1d2c;
-	}
-	.look-cozy .t-year {
-		color: #1f6b47;
-	}
 	.spark {
 		position: absolute;
 		translate: -50% -50%;
@@ -538,7 +526,7 @@
 		flex-shrink: 0;
 		white-space: nowrap;
 	}
-	.admin-toggle:hover {
+	.page:not(.look-cozy) .admin-toggle:hover {
 		animation: wiggle 0.6s ease-in-out;
 	}
 
@@ -559,18 +547,17 @@
 		margin: 1rem;
 	}
 	/* keep the whole tree on screen; at night it stands on the snow field at the bottom */
-	.look-night .left,
-	.look-cozy .left {
+	.look-night .left {
 		justify-self: center;
 		width: calc(100% - 2rem);
 		max-width: calc(100vh - 9rem);
-	}
-	.look-night .left {
 		align-self: end;
 		margin-bottom: -6%;
 	}
-	.look-cozy .title-row {
-		margin-top: 5.5rem;
+	.plain-tree {
+		display: block;
+		max-width: 100%;
+		height: auto;
 	}
 	.right {
 		grid-area: right;
@@ -584,11 +571,12 @@
 			0 30px 80px -28px rgba(0, 0, 0, 0.7),
 			inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 	}
+	/* the original layout: text directly on the page, no card */
 	.look-cozy .right {
-		background: #fff;
-		box-shadow:
-			0 18px 50px -24px rgba(120, 60, 20, 0.35),
-			inset 0 0 0 1px rgba(160, 100, 40, 0.12);
+		padding: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
 	}
 
 	/* On narrow screens: single column, right above left */
