@@ -1,13 +1,48 @@
 <script lang="ts">
+	import '@fontsource-variable/fraunces/soft.css';
+	import '@fontsource/great-vibes';
 	import { Input } from '$lib/components/ui/input';
 	import { Button } from '$lib/components/ui/button';
 	import { deserialize } from '$app/forms';
-	import { flakes } from '$lib/utils';
+	import { dev } from '$app/environment';
+	import { page } from '$app/state';
+	import Eye from '@lucide/svelte/icons/eye';
+	import EyeOff from '@lucide/svelte/icons/eye-off';
+	import { makeStarDataUri } from '$lib/stars';
+	import Bokeh from '$lib/components/scene/Bokeh.svelte';
+	import Garland from '$lib/components/scene/Garland.svelte';
+	import LookSwitcher from '$lib/components/scene/LookSwitcher.svelte';
+	import NightSky from '$lib/components/scene/NightSky.svelte';
+	import SnowGlobe from '$lib/components/scene/SnowGlobe.svelte';
+	import StarSnow from '$lib/components/scene/StarSnow.svelte';
+	import TwinkleTree from '$lib/components/scene/TwinkleTree.svelte';
 
 	const GIFT_RED = '#a11e2c';
 	const DARK_RED = '#830f10';
 	const RIBBON = '#e48f4f';
-	const DOT = '#FFFFFF';
+
+	// Proposed looks, switchable via ?v=night|globe|cozy until one is picked.
+	const LOOKS = ['night', 'globe', 'cozy'] as const;
+	type Look = (typeof LOOKS)[number];
+	const look: Look = $derived.by(() => {
+		const v = page.url.searchParams.get('v') as Look;
+		return LOOKS.includes(v) ? v : 'night';
+	});
+	$effect(() => {
+		document.documentElement.dataset.look = look;
+	});
+
+	const giftStar = makeStarDataUri(0.1);
+	const SPARK_PATH =
+		'M12 0C12.8 8.6 15.4 11.2 24 12 15.4 12.8 12.8 15.4 12 24 11.2 15.4 8.6 12.8 0 12 8.6 11.2 11.2 8.6 12 0Z';
+	const SPARKS = [
+		{ x: -2, y: 12, size: 0.3, delay: 0 },
+		{ x: 20, y: -6, size: 0.2, delay: 1.1 },
+		{ x: 57, y: -4, size: 0.24, delay: 2.3 },
+		{ x: 99, y: 8, size: 0.28, delay: 0.6 },
+		{ x: 76, y: 96, size: 0.18, delay: 1.7 },
+		{ x: 33, y: 98, size: 0.16, delay: 2.9 }
+	];
 
 	const { data } = $props() as { data?: { qname?: string; qpwd?: string } };
 
@@ -156,49 +191,48 @@
 	}
 </script>
 
-<div>
-	<span
-		style="display:flex; flex-direction:row; align-items:center; justify-content:center; gap:0.5rem; text-align:center; margin:1.5rem 0; width:100%;"
-		class="my-6 text-4xl font-bold sm:text-5xl md:text-6xl lg:text-7xl"
-	>
-		<h1 style="margin:0">Secret Santa 2026</h1>
-		<button onclick={toggleAdmin} class="text-xl sm:text-2xl md:text-3xl lg:text-4xl">🎅🎄</button>
-	</span>
+<div class="page look-{look}">
+	{#if look === 'night'}
+		<NightSky />
+	{:else if look === 'globe'}
+		<Bokeh />
+	{:else}
+		<Garland />
+	{/if}
+
+	<header class="title-row my-6 text-4xl font-bold sm:text-5xl md:text-6xl lg:text-7xl">
+		<div class="title-wrap">
+			<h1 class="title"><span class="t-main">Secret Santa</span> <span class="t-year">2026</span></h1>
+			{#if look !== 'cozy'}
+				{#each SPARKS as s, i (i)}
+					<svg
+						class="spark"
+						viewBox="0 0 24 24"
+						style:left="{s.x}%"
+						style:top="{s.y}%"
+						style:width="{s.size}em"
+						style:animation-delay="{s.delay}s"
+						aria-hidden="true"
+					>
+						<path d={SPARK_PATH} />
+					</svg>
+				{/each}
+			{/if}
+		</div>
+		<button onclick={toggleAdmin} class="admin-toggle text-xl sm:text-2xl md:text-3xl lg:text-4xl"
+			>🎅🎄</button
+		>
+	</header>
 	<div class="two-col">
 		<div class="left">
-			<div class="tree-wrap" style="position:relative; display:inline-block;">
-				<img src="/tree.jpg" alt="Tree" style="display:block;" />
-				<!-- overlay exactly covering the image so snow starts at the tree top and spans its width -->
-				<div
-					class="snow-overlay"
-					aria-hidden="true"
-					style="position:absolute; inset:0; pointer-events:none; overflow:visible;"
-				>
-					{#each flakes as f (f.i)}
-						<div
-							class="snowflake"
-							style="
-								position: absolute;
-								top: 0px;
-								left: {f.left}%;
-								width: {f.size}px;
-								height: {f.size}px;
-								animation-duration: {f.speed}s, {f.spin}s;
-								animation-delay: {f.delay}s, 0s;
-								animation-timing-function: linear, linear;
-								animation-iteration-count: 1, infinite;
-								animation-fill-mode: both, none;
-								background-image: {f.bg};
-								background-size: 100% 100%;
-								background-repeat: no-repeat;
-								background-position: center;
-								--initial-rot: {f.rotate ?? 0}deg;
-								transform-origin: center;
-							"
-						></div>
-					{/each}
-				</div>
-			</div>
+			{#if look === 'globe'}
+				<SnowGlobe />
+			{:else}
+				<TwinkleTree
+					src={look === 'night' ? '/tree-cutout.webp' : '/tree.jpg'}
+					glow={look === 'night'}
+				/>
+			{/if}
 		</div>
 		<div class="right">
 			<p>Wir wichteln wieder &mdash; und so geht's:</p>
@@ -227,44 +261,11 @@
 							aria-label={showPassword ? 'Hide password' : 'Show password'}
 							onclick={() => (showPassword = !showPassword)}
 						>
+							<!-- icon shows the current state: crossed-out eye while the password is hidden -->
 							{#if showPassword}
-								<!-- eye-off icon -->
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									class="h-5 w-5"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									stroke-width="2"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="M13.875 18.825A10.05 10.05 0 0112 19c-5 0-9-3.5-10-8 1-2.5 3-4.6 5.5-6M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-									/>
-									<path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18" />
-								</svg>
+								<Eye class="h-5 w-5" />
 							{:else}
-								<!-- eye icon -->
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									class="h-5 w-5"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									stroke-width="2"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-									/>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-									/>
-								</svg>
+								<EyeOff class="h-5 w-5" />
 							{/if}
 						</button>
 					</div>
@@ -305,19 +306,14 @@
 					<defs>
 						<pattern id="polka" width="20" height="20" patternUnits="userSpaceOnUse">
 							<rect width="20" height="20" fill={GIFT_RED} />
-							{#if flakes && flakes.length}
-								<!-- use the first flake's bg (strip possible url(...) wrapper) -->
-								<image
-									x="0"
-									y="0"
-									width="12"
-									height="12"
-									href={flakes[0].bg.replace(/^url\(["']?/, '').replace(/["']?\)$/, '')}
-									preserveAspectRatio="xMidYMid slice"
-								/>
-							{:else}
-								<circle cx="10" cy="10" r="3" fill={DOT} />
-							{/if}
+							<image
+								x="0"
+								y="0"
+								width="12"
+								height="12"
+								href={giftStar.replace(/^url\(["']?/, '').replace(/["']?\)$/, '')}
+								preserveAspectRatio="xMidYMid slice"
+							/>
 						</pattern>
 					</defs>
 
@@ -420,6 +416,19 @@
 			</div>
 		</div>
 	</div>
+
+	{#if look === 'night'}
+		<StarSnow count={170} glow={5} interactive z={2} />
+	{:else if look === 'cozy'}
+		<StarSnow
+			count={110}
+			colors={['#f2b84b', '#ffffff', '#e8a33d', '#ffffff']}
+			shadow="rgba(150, 90, 30, 0.5)"
+			interactive
+			z={2}
+		/>
+	{/if}
+	{#if dev}<LookSwitcher {look} />{/if}
 </div>
 
 <style>
@@ -427,8 +436,114 @@
 		background-color: #fffaf4;
 		font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 	}
+	:global(html[data-look='night']),
+	:global(html[data-look='night'] body) {
+		background-color: #03060f;
+	}
+	:global(html[data-look='globe']),
+	:global(html[data-look='globe'] body) {
+		background-color: #2a0610;
+	}
+
+	/* stacking: backdrop (0) < tree (1) < falling stars (2) < card (3) < title (4) */
+	.page {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+		isolation: isolate;
+		overflow: clip;
+	}
+
+	.title-row {
+		position: relative;
+		z-index: 4;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		width: 100%;
+		padding: 0 1rem;
+		text-align: center;
+	}
+	.title-wrap {
+		position: relative;
+	}
+	.title {
+		margin: 0;
+		line-height: 1.1;
+	}
+	.look-night .title,
+	.look-cozy .title {
+		font-family: 'Fraunces Variable', Georgia, serif;
+		font-variation-settings: 'SOFT' 100;
+		letter-spacing: -0.015em;
+	}
+	.look-night .title {
+		font-weight: 650;
+		background: linear-gradient(
+			100deg,
+			#b47a1f 0%,
+			#f3d07a 18%,
+			#fff7dc 28%,
+			#f3d07a 38%,
+			#c58b2b 55%,
+			#f6dc95 75%,
+			#b47a1f 100%
+		);
+		background-size: 250% 100%;
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		filter: drop-shadow(0 4px 22px rgba(255, 190, 90, 0.3));
+		animation:
+			sheen 9s linear infinite,
+			rise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+	.look-globe .title {
+		animation: rise 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+	.look-globe .t-main {
+		font-family: 'Great Vibes', cursive;
+		font-weight: 400;
+		font-size: 1.3em;
+		color: #fff1dc;
+		text-shadow: 0 0 26px rgba(255, 196, 120, 0.45);
+	}
+	.look-globe .t-year {
+		margin-left: 0.15em;
+		font-family: 'Fraunces Variable', Georgia, serif;
+		font-size: 0.55em;
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		vertical-align: 0.3em;
+		color: #f0c66c;
+	}
+	.look-cozy .title {
+		font-weight: 800;
+		color: #8f1d2c;
+	}
+	.look-cozy .t-year {
+		color: #1f6b47;
+	}
+	.spark {
+		position: absolute;
+		translate: -50% -50%;
+		fill: #ffe6a6;
+		filter: drop-shadow(0 0 6px rgba(255, 220, 140, 0.9));
+		pointer-events: none;
+		animation: spark 3.2s ease-in-out infinite both;
+	}
+	.admin-toggle {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+	.admin-toggle:hover {
+		animation: wiggle 0.6s ease-in-out;
+	}
 
 	.two-col {
+		flex: 1;
 		display: grid;
 		gap: 1rem;
 		min-height: 320px;
@@ -440,33 +555,40 @@
 	.left {
 		grid-area: left;
 		position: relative;
+		z-index: 1;
 		margin: 1rem;
+	}
+	/* keep the whole tree on screen; at night it stands on the snow field at the bottom */
+	.look-night .left,
+	.look-cozy .left {
+		justify-self: center;
+		width: calc(100% - 2rem);
+		max-width: calc(100vh - 9rem);
+	}
+	.look-night .left {
+		align-self: end;
+		margin-bottom: -6%;
+	}
+	.look-cozy .title-row {
+		margin-top: 5.5rem;
 	}
 	.right {
 		grid-area: right;
-		margin: 1rem;
-	}
-
-	.left img {
-		position: static;
-		display: block;
-		/* left: 10px;
-		top: 10px; */
-		max-width: 100%;
-		height: auto;
-		z-index: 1;
-	}
-
-	.tree-wrap {
 		position: relative;
-		display: inline-block;
+		z-index: 3;
+		margin: 1rem;
+		padding: 1.5rem 1.75rem 1.75rem;
+		border-radius: 1.5rem;
+		background: rgba(255, 250, 244, 0.97);
+		box-shadow:
+			0 30px 80px -28px rgba(0, 0, 0, 0.7),
+			inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 	}
-	.snow-overlay {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		z-index: 2;
-		overflow: visible;
+	.look-cozy .right {
+		background: #fff;
+		box-shadow:
+			0 18px 50px -24px rgba(120, 60, 20, 0.35),
+			inset 0 0 0 1px rgba(160, 100, 40, 0.12);
 	}
 
 	/* On narrow screens: single column, right above left */
@@ -480,53 +602,49 @@
 		}
 	}
 
-	@keyframes snow {
-		0% {
-			top: -10px;
-			opacity: 0;
-		}
-		10% {
-			opacity: 1;
-		}
-		90% {
-			opacity: 1;
-		}
-		100% {
-			top: 100%;
-			opacity: 0;
-		}
-	}
-	@keyframes spin {
-		from {
-			transform: rotate(var(--initial-rot, 0deg));
-		}
+	@keyframes sheen {
 		to {
-			transform: rotate(calc(var(--initial-rot, 0deg) + 360deg));
+			background-position: -250% 0;
 		}
 	}
-	.snowflake {
-		/* position relative to the overlay so left/top are percentages of the tree area */
-		position: absolute;
-		top: -10px;
-		width: 10px;
-		height: 10px;
-		border-radius: 100%;
-		/* default names/timing will be overridden by inline styles per-flake */
-		animation-name: snow, spin;
-		animation-duration: 10s, 4s;
-		animation-timing-function: linear, linear;
-		animation-iteration-count: 1, infinite;
-		animation-fill-mode: both, none;
-		opacity: 0;
-		transform-origin: center;
-		pointer-events: none;
+	@keyframes rise {
+		from {
+			opacity: 0;
+			translate: 0 0.4em;
+			filter: blur(8px);
+		}
 	}
-	/* .snowflake:nth-child(odd) {
-		animation-duration: 8s;
+	@keyframes spark {
+		0%,
+		100% {
+			scale: 0.2;
+			opacity: 0;
+			rotate: 0deg;
+		}
+		50% {
+			scale: 1;
+			opacity: 1;
+			rotate: 45deg;
+		}
 	}
-	.snowflake:nth-child(even) {
-		animation-duration: 12s;
-	} */
+	@keyframes wiggle {
+		25% {
+			rotate: -10deg;
+		}
+		50% {
+			rotate: 8deg;
+		}
+		75% {
+			rotate: -4deg;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.title,
+		.spark,
+		.admin-toggle:hover {
+			animation: none !important;
+		}
+	}
 
 	.lid {
 		transition: transform 0.3s cubic-bezier(0.35, 0.15, 0.25, 1);
